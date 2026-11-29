@@ -5,9 +5,10 @@
 ACTION=="add", SUBSYSTEM=="input", KERNEL=="input[0-9]*", SUBSYSTEMS=="usb", ENV{ID_INPUT_KEYBOARD}=="1", RUN+="/usr/libexec/input-no-wakeup"
 ACTION=="add", SUBSYSTEM=="input", KERNEL=="input[0-9]*", SUBSYSTEMS=="usb", ENV{ID_INPUT_MOUSE}=="1", RUN+="/usr/libexec/input-no-wakeup"
 
-# Same at the ACPI level: stop the USB controllers (PCI class 0x0c03, the
-# XHC/XHC0/PTXH entries in /proc/acpi/wakeup) from waking the machine, so
-# devices that ignore the setting above cannot wake it either. Writing
-# power/wakeup is what toggling them in /proc/acpi/wakeup does, but it does not
-# depend on board specific ACPI names.
-ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x0c03*", ATTR{power/wakeup}="disabled"
+# Same at the ACPI level: stop every PCI device from waking the machine. This
+# covers the USB controllers (XHC/XHC0/PTXH in /proc/acpi/wakeup), so devices
+# that ignore the setting above cannot wake it either, and the PCIe bridge
+# ports (GPP0, GPP5, GPP6, and the SWUS/SWDS switch in front of the GPU), which
+# wake AMD boards spuriously. Writing power/wakeup is what toggling an entry in
+# /proc/acpi/wakeup does, but it doesn't depend on board specific ACPI names.
+ACTION=="add", SUBSYSTEM=="pci", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"

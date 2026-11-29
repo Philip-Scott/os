@@ -119,15 +119,17 @@ Only the power button wakes the machine from suspend; keyboards and mice don't.
 - For every USB keyboard or mouse (including wireless receivers),
   `/usr/libexec/input-no-wakeup` disables remote wakeup on the device that
   owns it.
-- Every USB controller (PCI class `0x0c03`) has wakeup disabled. These are the
-  `XHC`/`XHC0`/`PTXH` entries in `/proc/acpi/wakeup`, so a device that ignores
-  the first setting still can't wake the machine. This also stops other USB
-  devices (for example USB network adapters with Wake-on-LAN) from waking it.
+- Every PCI device has wakeup disabled. This covers the USB controllers
+  (`XHC`/`XHC0`/`PTXH` in `/proc/acpi/wakeup`), so a device that ignores the
+  first setting still can't wake the machine, and the PCIe bridge ports
+  (`GPP0`, `GPP5`, `GPP6`, `SWUS`/`SWDS`), which wake AMD boards spuriously.
+  It also disables Wake-on-LAN and wakeup from any other USB or PCI device.
+  The power button is an ACPI device, not PCI, so it still works.
 
 Check it with:
 
 ```bash
-cat /proc/acpi/wakeup | grep -i xh   # USB controllers should be *disabled
+cat /proc/acpi/wakeup   # every pci: entry should be *disabled
 grep . /sys/bus/usb/devices/*/power/wakeup
 ```
 
