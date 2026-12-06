@@ -35,12 +35,31 @@ fi
 
 appimage="$1"
 
-appimage_full_name="${appimage##*/}"
-appimage_name="${appimage_full_name%%.*}"
+# An updater may have moved a replacement into place before this event was
+# handled; that file is integrated by its own create/moved_to event.
+if [[ -e "$appimage" ]]; then
+	exit 0
+fi
 
-# remove application icon
-rm -f "$HOME/.local/share/icons/""$appimage_name"*
-# remove .desktop entry
-rm -f "$HOME/.local/share/applications/$appimage_name.desktop"
+applications_dir="$HOME/.local/share/applications"
+icon_dir="$HOME/.local/share/icons"
 
-notify "$(get_translated "APPIMAGE_INTEGRATOR")" "$(get_translated "APPLICATION_REMOVED") $appimage_name."
+# Only remove entries that launch this exact file. Matching by name would also
+# remove the entry of an updated version that was downloaded next to the old
+# one (Foo-1.2.AppImage and Foo-1.3.AppImage both map to Foo-1.desktop).
+shopt -s nullglob
+for desktop in "$applications_dir"/*.desktop; do
+	grep -Fqx "Exec=$appimage" "$desktop" || continue
+
+	icon=$(sed -n 's/^Icon=//p' "$desktop" | head -n 1)
+	rm -f "$desktop"
+
+	# Keep the icon if another entry (e.g. the updated version) still uses it
+	others=("$applications_dir"/*.desktop)
+	if [[ "$icon" == "$icon_dir/"* ]] &&
+		{ ((${#others[@]} == 0)) || ! grep -Fqx "Icon=$icon" "${others[@]}"; }; then
+		rm -f "$icon"
+	fi
+
+	notify "$(get_translated "APPIMAGE_INTEGRATOR")" "$(get_translated "APPLICATION_REMOVED") $(basename "$desktop" .desktop)."
+done

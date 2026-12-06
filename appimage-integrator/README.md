@@ -16,6 +16,12 @@ The files in `src/` are upstream's, with these local changes:
 - `appimage-integrator-extract` looks up the `DESKTOP_FILE` and
   `NO_DESKTOP_FILE` messages in upper case so they match the `messages.*`
   files.
+- `appimage-integrator-cleanup` removes only the menu entries whose `Exec=`
+  is the deleted AppImage (and their icon, if no other entry uses it), and
+  does nothing if the path exists again. Upstream removed
+  `<name up to first dot>.desktop`, so when an updated AppImage was downloaded
+  next to the old one (`Foo-1.2.AppImage` → `Foo-1.3.AppImage`, both
+  `Foo-1.desktop`), deleting the old file also removed the new entry.
 
 Every user gets an `~/Applications` folder. Dropping an AppImage into it adds
 the app (name, icon, category) to the application menu; removing it removes the
