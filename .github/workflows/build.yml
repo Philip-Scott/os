@@ -48,7 +48,7 @@ jobs:
     steps:
       # Checkout push-to-registry action GitHub repository
       - name: Checkout Push to Registry action
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Maximize build space
         uses: ublue-os/remove-unwanted-software@v9
@@ -95,7 +95,7 @@ jobs:
 
       # Build metadata
       - name: Image Metadata
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         id: meta
         with:
           images: |
@@ -134,7 +134,7 @@ jobs:
       - name: Restore cached ZFS RPMs
         id: zfs-cache
         if: steps.zfs-key.outputs.enabled == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: zfs-rpms/*.rpm
           key: ${{ steps.zfs-key.outputs.key }}
@@ -160,7 +160,7 @@ jobs:
 
       - name: Save ZFS RPMs to cache
         if: steps.zfs-key.outputs.enabled == 'true' && steps.zfs-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: zfs-rpms/*.rpm
           key: ${{ steps.zfs-key.outputs.key }}
@@ -168,7 +168,7 @@ jobs:
       # Build image using Buildah action
       - name: Build Image
         id: build_image
-        uses: redhat-actions/buildah-build@v2
+        uses: redhat-actions/buildah-build@v3
         with:
           containerfiles: |
             ./Containerfile
@@ -188,7 +188,7 @@ jobs:
       # https://github.com/macbre/push-to-ghcr/issues/12
       - name: Lowercase Registry
         id: registry_case
-        uses: ASzc/change-string-case-action@v6
+        uses: ASzc/change-string-case-action@v8
         with:
           string: ${{ env.IMAGE_REGISTRY }}
 
@@ -249,14 +249,14 @@ jobs:
           podman inspect "${SRC}" | jq '.[0].RootFS.Layers | length'
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push Image to GHCR
-        uses: redhat-actions/push-to-registry@v2
+        uses: redhat-actions/push-to-registry@v3
         id: push
         env:
           REGISTRY_USER: ${{ github.actor }}
